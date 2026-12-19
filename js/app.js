@@ -523,6 +523,7 @@
     interview: "interview", debate: "public debate", publisher: "publication", doctor: "doctor and patient", protest: "protested together",
     seminar: "attended seminars", "wrote-about": "wrote about", met: "met", conversation: "in conversation",
   };
+  const shortLink = (l) => (window.LINK_SHORT || {})[`${l.a}|${l.b}`] || (window.LINK_SHORT || {})[`${l.b}|${l.a}`] || l.text;
   const linkHeading = (l) => [KIND[l.kind] || l.kind, l.years].filter(Boolean).join(" · ");
   const other = (e, n) => (e.a === n ? e.b : e.a);
 
@@ -715,41 +716,37 @@
       <button class="board-jump" title="Jump to the board">Board · <b>${boardCount(n.id)}</b></button></div></header>`);
     html.push(`<div class="kicker on-seeing">${n.author ? "on seeing" : "why they're here"}</div><p class="lede">${esc(n.author ? n.author.note : p.note)}</p>`);
 
-    const res = (R.authors || {})[n.id];
-    if (res && res.bio && res.bio.length) {
-      html.push(`<h3>Life</h3><ul class="facts">${res.bio.map((f) => `<li>${esc(f.fact)}${cites(f.sources)}</li>`).join("")}</ul>`);
-    }
-
     const T = TEXTS[n.id];
-    if (n.author && T) {
-      html.push(`<h3>The text</h3>`);
-      html.push(`<p class="works">${T.works.map((w) => `<i>${esc(w)}</i>`).join("<br>")}</p>`);
-      if (res && res.text && res.text.length) html.push(`<ul class="facts small">${res.text.map((f) => `<li>${esc(f.fact)}${cites(f.sources)}</li>`).join("")}</ul>`);
-      html.push(T.summary.map((para) => `<p>${esc(para)}</p>`).join(""));
-      html.push(`<h3>Passages</h3>${T.passages.map((q) => `<blockquote>${esc(q.q)}<cite>${esc(q.cite)}</cite></blockquote>`).join("")}`);
-      html.push(`<h3>To think with</h3><ul class="questions">${T.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>`);
+    if (T) {
+      html.push(`<h3>Who</h3><ul class="facts">${T.who.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`);
+      html.push(`<h3>The text</h3><p class="works"><i>${esc(T.work)}</i></p>${T.about ? `<p class="about">${esc(T.about)}</p>` : ""}<h3>Key points</h3><ul class="facts key">${T.key.map((f) => `<li>${esc(f)}</li>`).join("")}</ul>`);
+    } else if ((window.FIGURES || {})[n.id]) {
+      html.push(`<h3>About</h3><p class="about">${esc(window.FIGURES[n.id])}</p>`);
     }
 
-    html.push(boardHTML(n));
-
+    // up to three connections: people they knew first, then people named in (or naming) their text
     const mine = edgesOf(n);
-    const personal = mine.filter((e) => e.kind === "personal");
-    if (personal.length) {
-      html.push(`<h3>Personal connections</h3><ul class="links">${personal.map((e) => {
+    const top = (T && T.top) || [];
+    const rank = (e) => { const i = top.indexOf(other(e, n).id); return i < 0 ? 99 : i; };
+    const conns = [
+      ...mine.filter((e) => e.kind === "personal").sort((x, y) => rank(x) - rank(y)),
+      ...mine.filter((e) => e.kind === "appears").sort((x, y) => (y.count || 0) - (x.count || 0)),
+    ].filter((e, i, all) => all.findIndex((f) => other(f, n) === other(e, n)) === i).slice(0, 3);
+    if (conns.length) {
+      html.push(`<h3>Connections</h3><ul class="links">${conns.map((e) => {
         const o = other(e, n);
-        return `<li><button class="who" data-person="${o.id}">${esc(o.name)}</button><span class="kind">${esc(linkHeading(e.link))}</span><p>${esc(e.link.text)}${cites(e.link.sources)}</p></li>`;
+        let kind, line;
+        if (e.kind === "personal") { kind = linkHeading(e.link); line = shortLink(e.link); }
+        else if (n.author) { kind = "named in their text"; line = `${o.p.note}`; }
+        else { kind = "named in their text"; line = `Named${e.count ? ` ${e.count} time${e.count === 1 ? "" : "s"}` : ""} in ${o.name}'s ${o.id === "berger" ? "series" : "text"}.`; }
+        return `<li><button class="who" data-person="${o.id}">${esc(o.name)}</button><span class="kind">${esc(kind)}</span><p>${esc(line)}</p></li>`;
       }).join("")}</ul>`);
     }
     const concepts = mine.filter((e) => e.kind === "concept").map((e) => e.concept);
     if (concepts.length) html.push(`<h3>Concepts</h3><div class="chips">${concepts.map((c) => `<button class="concept" data-concept="${c.id}">${esc(c.name)}</button>`).join("")}</div>`);
-    const appears = mine.filter((e) => e.kind === "appears");
-    if (appears.length) {
-      const label = n.author ? "Named in the text" : "Named in";
-      html.push(`<h3>${label}</h3><div class="chips">${appears.map((e) => {
-        const o = other(e, n), cnt = n.author ? null : e.count;
-        return `<button data-person="${o.id}">${esc(o.name)}${cnt ? ` <small>${cnt}×</small>` : ""}</button>`;
-      }).join("")}</div>`);
-    }
+
+    html.push(boardHTML(n));
+    html.push(`<p class="sources-link">Facts come from the lecture slides and the <a href="citations.html">sources listed here</a>.</p>`);
     reader.innerHTML = html.join("");
     reader.scrollTop = 0;
     reader.hidden = false;
@@ -764,7 +761,7 @@
       const l = e.link;
       body = `<div class="kicker">${esc(linkHeading(l))}</div>
         <h2 class="pair"><button data-person="${e.a.id}">${esc(e.a.name)}</button> <span>&amp;</span> <button data-person="${e.b.id}">${esc(e.b.name)}</button></h2>
-        <p>${esc(l.text)}${cites(l.sources)}</p>`;
+        <p>${esc(shortLink(l))}${cites(l.sources)}</p>`;
     } else if (e.kind === "board") {
       const ps = e.posts.slice().sort((x, y) => y.t - x.t);
       body = `<div class="kicker">connected on the board · ${ps.length} post${ps.length === 1 ? "" : "s"}</div>
