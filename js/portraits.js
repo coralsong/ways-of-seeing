@@ -1,8 +1,9 @@
-// Profile portraits for the main canvas: a hand-drawn portrait when one exists,
-// otherwise the photograph in assets/people/.
+// Hand-drawn profile portraits, shared between people.html (where you draw them)
+// and the main canvas (where they're used as avatars).
 //
 // Drawings are PNG data URLs. They come from two places, later wins:
-//   1. js/portraits-data.js  window.PORTRAITS, drawings saved into the project
+//   1. js/portraits-data.js  window.PORTRAITS, a file you export from people.html
+//                            and save into the project, so drawings travel with it
 //   2. localStorage          whatever you've drawn in this browser since
 //
 // Use from the main canvas:
@@ -11,7 +12,7 @@
 //                                       when nothing's drawn); cached; check .complete
 //   Portraits.photo("benjamin")      -> "assets/people/benjamin.jpg"
 //   Portraits.onChange(fn)           -> fn(id) when a drawing changes, even in
-//                                       another tab
+//                                       another tab (e.g. people.html open beside it)
 (function () {
   const PREFIX = "wos.portrait.";
   const baked = window.PORTRAITS || {};
