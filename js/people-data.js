@@ -40,7 +40,7 @@ window.PEOPLE = [
     note: "Dialectics, and the struggle for recognition between master and slave, which Fanon turns against colonialism." },
   { id: "socrates", name: "Socrates", dates: "c. 470–399 BCE", role: "inspiration", wiki: "Socrates",
     in: { plato: 36, ranciere: null },
-    note: "Plato's narrator in the cave dialogue; Rancière's model of the master who knows." },
+    note: "Plato's narrator in the cave dialogue, and Rancière's example of the master who knows." },
   { id: "bentham", name: "Jeremy Bentham", dates: "1748–1832", role: "inspiration", wiki: "Jeremy_Bentham",
     in: { foucault: 24 },
     note: "Designed the Panopticon, the prison Foucault makes a diagram of power." },
