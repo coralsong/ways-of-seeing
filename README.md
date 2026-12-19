@@ -25,7 +25,6 @@ Three kinds of line connect the people:
 ## Pages
 
 - `index.html`: the map and the reader
-- `people.html`: Faces, where you draw each person's portrait for the map
 - `citations.html`: every source used for the research, numbered to match the reader
 
 ## Run it locally
