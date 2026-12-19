@@ -11,7 +11,7 @@
 
   const SERIF = '"Cormorant Garamond", "Iowan Old Style", Georgia, serif';
   const SANS = 'Inter, system-ui, -apple-system, sans-serif';
-  const COL = { ink: "#ece6da", dim: "#a39d92", personal: "#e9b35a", concept: "#a9b8ff", appears: "#ece6da", board: "#78d3bd" };
+  const COL = { ink: "#ece6da", dim: "#a39d92", personal: "#e9b35a", concept: "#a9b8ff", appears: "#ece6da" };
 
   const canvas = document.getElementById("stage");
   const ctx = canvas.getContext("2d");
@@ -337,7 +337,7 @@
 
     // lines: faint ones first, personal connections on top
     ctx.lineCap = "round";
-    for (const kind of ["appears", "concept", "board", "personal"]) {
+    for (const kind of ["appears", "concept", "personal"]) {
       for (const e of edges) {
         if (e.kind !== kind) continue;
         const on = F && F.es.has(e);
@@ -345,13 +345,13 @@
         const x1 = sx(c.x1), y1 = sy(c.y1), x2 = sx(c.x2), y2 = sy(c.y2);
         if (Math.max(x1, x2) < -200 || Math.min(x1, x2) > vw + 200 || Math.max(y1, y2) < -200 || Math.min(y1, y2) > vh + 200) continue;
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(sx(c.mx), sy(c.my), x2, y2);
-        ctx.setLineDash(kind === "appears" ? [2, 5] : kind === "board" ? [7, 5] : []);
+        ctx.setLineDash(kind === "appears" ? [2, 5] : []);
         ctx.strokeStyle = COL[kind];
-        const base = { personal: 0.55, concept: 0.13, appears: 0.22, board: 0.6 }[kind];
-        const fade = kind === "personal" || kind === "board" ? 1 - mix * 0.6 : 1 - mix;
+        const base = { personal: 0.55, concept: 0.13, appears: 0.22 }[kind];
+        const fade = kind === "personal" ? 1 - mix * 0.6 : 1 - mix;
         if (fade <= 0.01) continue;
         ctx.globalAlpha = on ? 0.95 : (F ? base * 0.3 : base) * fade;
-        ctx.lineWidth = kind === "personal" || kind === "board" ? (on ? 2.6 : 1.6) : on ? 1.6 : 1;
+        ctx.lineWidth = kind === "personal" ? (on ? 2.6 : 1.6) : on ? 1.6 : 1;
         ctx.stroke();
       }
     }
@@ -464,18 +464,6 @@
     ctx.strokeStyle = ring ? COL.personal : n.author ? "rgba(236,230,218,0.55)" : "rgba(236,230,218,0.22)";
     ctx.lineWidth = ring ? 2 : n.author ? 1.4 : 1;
     ctx.stroke();
-    const c = boardCount(n.id);
-    if (c) {
-      // how many posts the class has left on this profile
-      const label = c > 99 ? "99+" : String(c), fs = clamp(r * 0.32, 9, 15);
-      font("600", fs, SANS);
-      const w = Math.max(fs * 1.5, ctx.measureText(label).width + fs * 0.8), h = fs * 1.45;
-      const bx = x + r * 0.62, by = y - r * 0.78;
-      ctx.beginPath(); ctx.roundRect(bx - w / 2 - 1.5, by - h / 2 - 1.5, w + 3, h + 3, (h + 3) / 2); ctx.fillStyle = "#08080b"; ctx.fill();
-      ctx.beginPath(); ctx.roundRect(bx - w / 2, by - h / 2, w, h, h / 2); ctx.fillStyle = COL.board; ctx.fill();
-      ctx.fillStyle = "#0b1a16"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(label, bx, by + 0.5);
-    }
   }
 
   // ------------------------------------------------------------------ hit testing
@@ -493,7 +481,7 @@
     let best = null, bd = 7;
     for (const e of edges) {
       if (e.kind === "concept") continue; // concept lines are reached through the concept itself
-      if (mode === "timeline" && e.kind !== "personal" && e.kind !== "board") continue;
+      if (mode === "timeline" && e.kind !== "personal") continue;
       const c = curve(e);
       for (let i = 0; i <= 28; i++) {
         const t = i / 28, u = 1 - t;
@@ -531,189 +519,11 @@
   const reader = document.getElementById("reader");
   const card = document.getElementById("card");
 
-  // ------------------------------------------------------------------ the board
-  const B = window.Board;
-  const boardPosts = () => (B ? B.all() : []);
-  const postsAbout = (id) => boardPosts().filter((q) => !q.parent && (q.figure === id || q.other === id));
-  const repliesTo = (id) => boardPosts().filter((q) => q.parent === id).sort((a, b) => a.t - b.t);
-  const boardCount = (id) => {
-    const tops = postsAbout(id), ids = new Set(tops.map((q) => q.id));
-    return tops.length + boardPosts().filter((q) => ids.has(q.parent)).length;
-  };
-  const ago = (t) => {
-    const m = Math.round((Date.now() - t) / 60000);
-    if (m < 1) return "just now";
-    if (m < 60) return `${m} min ago`;
-    const h = Math.round(m / 60);
-    if (h < 24) return `${h} h ago`;
-    return new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
-  };
-  const nameOf = (id) => (person(id) ? person(id).name : id);
-  const KIND_LABEL = { question: "Question", comment: "Comment" };
-
-  function postHTML(q, here) {
-    const where = [];
-    if (q.figure !== here) where.push(`on <button class="who" data-person="${esc(q.figure)}">${esc(nameOf(q.figure))}</button>`);
-    if (q.other && q.other !== here) where.push(`connects to <button class="who" data-person="${esc(q.other)}">${esc(nameOf(q.other))}</button>`);
-    if (q.other && q.other === here && q.figure !== here) where.length = 0, where.push(`connects <button class="who" data-person="${esc(q.figure)}">${esc(nameOf(q.figure))}</button> to here`);
-    const reps = repliesTo(q.id);
-    return `<article class="post ${q.kind}" data-id="${esc(q.id)}">
-      <div class="meta"><span class="tag">${KIND_LABEL[q.kind] || "Post"}</span><b>${esc(q.name)}</b><span>${ago(q.t)}</span>${where.length ? `<span>${where.join(" · ")}</span>` : ""}</div>
-      <p class="text">${esc(q.text)}</p>
-      ${reps.length ? `<div class="replies">${reps.map((r) => `<div class="reply" data-id="${esc(r.id)}"><div class="meta"><b>${esc(r.name)}</b><span>${ago(r.t)}</span>${B.canDelete(r) ? `<button class="del" data-del="${esc(r.id)}">delete</button>` : ""}</div><p class="text">${esc(r.text)}</p></div>`).join("")}</div>` : ""}
-      <div class="acts"><button class="reply-btn">Reply</button>${B.canDelete(q) ? `<button class="del" data-del="${esc(q.id)}">delete</button>` : ""}</div>
-      <form class="reply-form" hidden><textarea maxlength="1200" rows="2" placeholder="Reply…"></textarea><button type="submit">Reply</button></form>
-    </article>`;
-  }
-
-  function boardHTML(n) {
-    const others = PEOPLE.filter((x) => x.id !== n.id).sort((a, b) => a.name.localeCompare(b.name));
-    return `<section class="board" id="board">
-      <h3 class="board-h">The board <small>questions &amp; comments from the class</small></h3>
-      <form class="post-form">
-        <div class="seg" role="group" aria-label="Kind of post">
-          <button type="button" data-kind="question" aria-pressed="true">Question</button><button type="button" data-kind="comment" aria-pressed="false">Comment</button>
-        </div>
-        <textarea name="text" maxlength="1200" rows="3" placeholder="Ask something about ${esc(n.name)}'s way of seeing…"></textarea>
-        <div class="row">
-          <select name="other" aria-label="Connect to another figure"><option value="">Connect to another figure (optional)</option>${others.map((x) => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select>
-        </div>
-        <div class="row">
-          <input name="name" maxlength="40" placeholder="Your name (optional)" autocomplete="nickname">
-          <button type="submit" class="post-btn">Post</button>
-        </div>
-        <p class="form-msg" aria-live="polite"></p>
-      </form>
-      <div class="posts"></div>
-    </section>`;
-  }
-
-  function renderPosts(n) {
-    const box = reader.querySelector(".board .posts");
-    if (!box) return;
-    // keep any reply someone is in the middle of writing
-    const drafts = {};
-    box.querySelectorAll(".reply-form:not([hidden])").forEach((f) => { drafts[f.closest(".post").dataset.id] = { text: f.querySelector("textarea").value, focus: document.activeElement === f.querySelector("textarea") }; });
-    const tops = postsAbout(n.id).sort((a, b) => b.t - a.t);
-    const st = B ? B.online() : false;
-    box.innerHTML = tops.length
-      ? tops.map((q) => postHTML(q, n.id)).join("")
-      : `<p class="empty">${st === false ? "The board can't be reached right now. Posts will appear here when it's back." : st === null ? "Loading the board…" : `Nothing here yet. Ask the first question about ${esc(n.name)}.`}</p>`;
-    for (const [id, d] of Object.entries(drafts)) {
-      const f = box.querySelector(`.post[data-id="${CSS.escape(id)}"] .reply-form`);
-      if (!f) continue;
-      f.hidden = false; f.querySelector("textarea").value = d.text;
-      if (d.focus) f.querySelector("textarea").focus();
-    }
-    wire(box);
-    const cnt = reader.querySelector(".board-jump b");
-    if (cnt) cnt.textContent = boardCount(n.id);
-  }
-
-  function wireBoard(n) {
-    const form = reader.querySelector(".post-form");
-    if (!form || !B) return;
-    let kind = "question";
-    const ta = form.querySelector("textarea"), msg = form.querySelector(".form-msg"), nameIn = form.querySelector("input[name=name]");
-    nameIn.value = B.name();
-    const place = { question: `Ask something about ${n.name}'s way of seeing…`, comment: `What connections do you see? Why does ${n.name}'s view matter?` };
-    form.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
-      kind = b.dataset.kind;
-      form.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      ta.placeholder = place[kind];
-    }));
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const text = ta.value.trim();
-      if (!text) { ta.focus(); return; }
-      const btn = form.querySelector(".post-btn");
-      btn.disabled = true; msg.textContent = "Posting…"; msg.className = "form-msg";
-      try {
-        B.name(nameIn.value);
-        await B.post({ figure: n.id, other: form.other.value || null, kind, text, name: nameIn.value.trim() });
-        ta.value = ""; form.other.value = ""; msg.textContent = "Posted.";
-        setTimeout(() => { if (msg.textContent === "Posted.") msg.textContent = ""; }, 2500);
-      } catch (err) { msg.textContent = err.message; msg.className = "form-msg err"; }
-      btn.disabled = false;
-    });
-    const box = reader.querySelector(".board .posts");
-    box.addEventListener("click", async (e) => {
-      const post = e.target.closest(".post");
-      if (e.target.closest(".reply-btn")) {
-        const f = post.querySelector(".reply-form");
-        f.hidden = !f.hidden;
-        if (!f.hidden) f.querySelector("textarea").focus();
-      } else if (e.target.dataset.del) {
-        if (!confirm("Delete this post" + (e.target.closest(".reply") ? "" : " and its replies") + "?")) return;
-        try { await B.remove(e.target.dataset.del); } catch (err) { alert(err.message); }
-      }
-    });
-    box.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const f = e.target, t = f.querySelector("textarea"), text = t.value.trim();
-      if (!text) return;
-      f.querySelector("button").disabled = true;
-      try { t.value = ""; f.hidden = true; await B.post({ kind: "reply", parent: f.closest(".post").dataset.id, figure: n.id, text, name: nameIn.value.trim() || B.name() }); }
-      catch (err) { f.hidden = false; t.value = text; alert(err.message); }
-      f.querySelector("button").disabled = false;
-    });
-    reader.querySelector(".board-jump").addEventListener("click", () => reader.querySelector("#board").scrollIntoView({ behavior: "smooth", block: "start" }));
-    renderPosts(n);
-  }
-
-  // lines drawn by the class: posts that connect two figures
-  let laidOut = false;
-  function rebuildBoardEdges() {
-    if (!laidOut) return;
-    for (let i = edges.length - 1; i >= 0; i--) if (edges[i].kind === "board") edges.splice(i, 1);
-    const pairs = new Map();
-    for (const q of boardPosts()) {
-      if (q.parent || !q.other) continue;
-      const a = person(q.figure), b = person(q.other);
-      if (!a || !b) continue;
-      const key = [a.id, b.id].sort().join("|");
-      if (!pairs.has(key)) pairs.set(key, { kind: "board", a, b, posts: [] });
-      pairs.get(key).posts.push(q);
-    }
-    for (const e of pairs.values()) {
-      const len = Math.hypot(e.b.mx - e.a.mx, e.b.my - e.a.my) || 1;
-      e.bend = -0.16 * len;
-      const tl = Math.abs(e.b.tx - e.a.tx) || 1, up = (e.a.ty + e.b.ty) / 2 < 0 ? -1 : 1;
-      e.tbend = up * Math.sign(e.b.tx - e.a.tx || 1) * Math.min(tl * 0.32, 700);
-      edges.push(e);
-    }
-  }
-
-  function fillBoardIndex() {
-    const ul = document.getElementById("index-board");
-    if (!ul) return;
-    const recent = boardPosts().slice().sort((a, b) => b.t - a.t).slice(0, 6);
-    ul.innerHTML = recent.length
-      ? recent.map((q) => `<li><button data-board="${esc(q.figure)}"><span class="who">${esc(q.name)}</span> on ${esc(nameOf(q.figure))}<small>${esc(q.text.length > 70 ? q.text.slice(0, 68) + "…" : q.text)}</small></button></li>`).join("")
-      : `<li class="empty">${B && B.online() === false ? "The board can't be reached." : "No posts yet. Open a figure to start."}</li>`;
-    ul.querySelectorAll("button[data-board]").forEach((b) => b.addEventListener("click", () => {
-      select({ type: "node", node: person(b.dataset.board) });
-      setTimeout(() => { const el = reader.querySelector("#board"); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 50);
-    }));
-  }
-
-  if (B) B.onChange(() => {
-    rebuildBoardEdges();
-    fillBoardIndex();
-    if (selected && selected.type === "node" && selected.node.type === "person" && !reader.hidden) renderPosts(selected.node);
-    if (selected && selected.type === "edge" && selected.edge.kind === "board") {
-      const fresh = edges.find((e) => e.kind === "board" && ((e.a === selected.edge.a && e.b === selected.edge.b) || (e.a === selected.edge.b && e.b === selected.edge.a)));
-      if (fresh) { selected = { type: "edge", edge: fresh }; showEdgeCard(fresh); } else select(null);
-    }
-    requestDraw();
-  });
-
   function openReader(n) {
     const p = n.p, html = [];
     html.push(`<button class="close" aria-label="Close">×</button>`);
     const portrait = window.Portraits ? (Portraits.get(n.id) || Portraits.photo(n.id)) : "";
-    html.push(`<header><img class="portrait" src="${esc(portrait)}" alt=""><div><div class="kicker">${n.author ? "author" : "in the conversation"} · ${esc(p.dates)}</div><h2>${esc(p.name)}</h2>
-      <button class="board-jump" title="Jump to the board">Board · <b>${boardCount(n.id)}</b></button></div></header>`);
+    html.push(`<header><img class="portrait" src="${esc(portrait)}" alt=""><div><div class="kicker">${n.author ? "author" : "in the conversation"} · ${esc(p.dates)}</div><h2>${esc(p.name)}</h2></div></header>`);
     html.push(`<div class="kicker on-seeing">${n.author ? "on seeing" : "why they're here"}</div><p class="lede">${esc(n.author ? n.author.note : p.note)}</p>`);
 
     const T = TEXTS[n.id];
@@ -745,13 +555,11 @@
     const concepts = mine.filter((e) => e.kind === "concept").map((e) => e.concept);
     if (concepts.length) html.push(`<h3>Concepts</h3><div class="chips">${concepts.map((c) => `<button class="concept" data-concept="${c.id}">${esc(c.name)}</button>`).join("")}</div>`);
 
-    html.push(boardHTML(n));
     html.push(`<p class="sources-link">Facts come from the lecture slides and the <a href="citations.html">sources listed here</a>.</p>`);
     reader.innerHTML = html.join("");
     reader.scrollTop = 0;
     reader.hidden = false;
     wire(reader);
-    wireBoard(n);
     reader.querySelector(".close").addEventListener("click", () => select(null));
   }
 
@@ -762,11 +570,6 @@
       body = `<div class="kicker">${esc(linkHeading(l))}</div>
         <h2 class="pair"><button data-person="${e.a.id}">${esc(e.a.name)}</button> <span>&amp;</span> <button data-person="${e.b.id}">${esc(e.b.name)}</button></h2>
         <p>${esc(shortLink(l))}${cites(l.sources)}</p>`;
-    } else if (e.kind === "board") {
-      const ps = e.posts.slice().sort((x, y) => y.t - x.t);
-      body = `<div class="kicker">connected on the board · ${ps.length} post${ps.length === 1 ? "" : "s"}</div>
-        <h2 class="pair"><button data-person="${e.a.id}">${esc(e.a.name)}</button> <span>&amp;</span> <button data-person="${e.b.id}">${esc(e.b.name)}</button></h2>
-        ${ps.map((q) => `<div class="card-post"><div class="meta"><span class="tag ${q.kind}">${KIND_LABEL[q.kind] || "Post"}</span><b>${esc(q.name)}</b> <span>${ago(q.t)}</span></div><p>${esc(q.text)}</p></div>`).join("")}`;
     } else {
       const fig = e.a, au = e.b;
       body = `<div class="kicker">named in the text</div>
@@ -797,7 +600,7 @@
   }
 
   function select(t, { fly: doFly = true, hash = true } = {}) {
-    if (t && mode === "timeline" && ((t.type === "node" && t.node.type === "concept") || (t.type === "edge" && t.edge.kind !== "personal" && t.edge.kind !== "board"))) setMode("map");
+    if (t && mode === "timeline" && ((t.type === "node" && t.node.type === "concept") || (t.type === "edge" && t.edge.kind !== "personal"))) setMode("map");
     selected = t;
     card.hidden = true;
     if (!t) {
@@ -865,8 +668,6 @@
     const e = h.edge;
     tip.innerHTML = e.kind === "personal"
       ? `<b>${esc(e.a.name)} &amp; ${esc(e.b.name)}</b><span>${esc(linkHeading(e.link))}</span>`
-      : e.kind === "board"
-      ? `<b>${esc(e.a.name)} &amp; ${esc(e.b.name)}</b><span>connected on the board · ${e.posts.length} post${e.posts.length === 1 ? "" : "s"}</span>`
       : `<b>${esc(e.a.name)}</b><span>named in ${esc(e.b.name)}${e.count ? `, ${e.count}×` : ""}</span>`;
     tip.hidden = false;
     tip.style.left = Math.min(px + 14, vw - tip.offsetWidth - 8) + "px";
@@ -997,7 +798,6 @@
     measureBounds();
     fillIndex();
     resize();
-    laidOut = true; rebuildBoardEdges(); fillBoardIndex();
     cam.x = (bounds.x0 + bounds.x1) / 2; cam.y = (bounds.y0 + bounds.y1) / 2; cam.s = fitScale() * 0.55;
     if (!fromHash()) flyTo(cam.x, cam.y, fitScale(), 1800);
     requestDraw();
