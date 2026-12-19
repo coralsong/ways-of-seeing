@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Faces · Ways of Seeing</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/people.css">
+</head>
+<body>
+  <header class="top">
+    <a class="back" href="index.html">← the canvas</a>
+    <h1>Faces</h1>
+    <p class="lede">The eleven authors we read and watched, and the people they keep returning to. Look at each photograph, then draw the face in the square beside it; your drawing becomes their portrait on the canvas.</p>
+  </header>
+
+  <div class="toolbar" role="toolbar" aria-label="Drawing tools">
+    <div class="group" id="inks" aria-label="Ink"></div>
+    <div class="group" id="sizes" aria-label="Brush size"></div>
+    <span class="progress" id="progress"></span>
+    <div class="group files">
+      <button id="export" title="Download js/portraits-data.js with every drawing in it">Save drawings to file</button>
+      <label class="file-btn" title="Load a portraits-data.js you saved earlier">Load<input id="import" type="file" accept=".js,.json,text/javascript,application/json" hidden></label>
+    </div>
+  </div>
+
+  <main>
+    <section>
+      <h2>The authors</h2>
+      <div class="grid" id="authors"></div>
+    </section>
+    <section>
+      <h2>Who they keep returning to</h2>
+      <p class="sub">Named again and again in the readings and lecture slides. The number is how many times.</p>
+      <div class="grid" id="inspirations"></div>
+    </section>
+    <p class="credit">Photographs from Wikimedia Commons, via each person's Wikipedia page (click a photo for its source).</p>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+
+  <template id="card-tpl">
+    <article class="card">
+      <div class="pair">
+        <a class="photo" target="_blank" rel="noopener"><img alt="" loading="lazy"></a>
+        <div class="pad">
+          <img class="ghost" alt="" aria-hidden="true">
+          <canvas width="480" height="480"></canvas>
+          <div class="ring" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="meta">
+        <div class="pad-tools">
+          <button data-tool="pen" class="on" title="Pen">pen</button>
+          <button data-tool="eraser" title="Eraser">erase</button>
+          <button data-act="trace" title="Show the photo faintly under the drawing">trace</button>
+          <button data-act="undo" title="Undo (⌘Z)">undo</button>
+          <button data-act="clear" title="Start over">clear</button>
+        </div>
+        <h3></h3>
+        <div class="dates"></div>
+        <p class="note"></p>
+        <div class="chips"></div>
+      </div>
+    </article>
+  </template>
+
+  <script src="js/data.js"></script>
+  <script src="js/people-data.js"></script>
+  <script src="js/portraits-data.js"></script>
+  <script src="js/portraits.js"></script>
+  <script src="js/people.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "name": "ways-of-seeing",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs"
+  }
+}

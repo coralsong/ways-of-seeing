@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citations · Ways of Seeing</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #08080b; --ink: #ece6da; --dim: #a39d92; --faint: #6d685f; --accent: #e9b35a; --line: rgba(236,230,218,0.12);
+            --serif: "Cormorant Garamond", Georgia, serif; --sans: Inter, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+    main { max-width: 820px; margin: 0 auto; padding: 40px 16px 80px; }
+    a { color: inherit; }
+    .back { color: var(--dim); text-decoration: none; font-size: 13px; }
+    .back:hover { color: var(--accent); }
+    h1 { font-family: var(--serif); font-weight: 500; font-size: 46px; margin: 18px 0 6px; }
+    .lede { font-family: var(--serif); font-size: 19px; color: var(--dim); margin: 0 0 30px; }
+    h2 { font-size: 11px; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--faint);
+         border-bottom: 1px solid var(--line); padding-bottom: 6px; margin: 40px 0 14px; }
+    ol { padding-left: 0; list-style: none; counter-reset: n; margin: 0; }
+    li { display: grid; grid-template-columns: 38px 1fr; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid rgba(236,230,218,0.05); scroll-margin-top: 20px; }
+    li .num { font-size: 11px; color: var(--faint); padding-top: 4px; }
+    li .ref { font-family: var(--serif); font-size: 18px; line-height: 1.35; }
+    li .ref i { color: var(--ink); }
+    li .ref .pub { color: var(--dim); }
+    li .url { grid-column: 2; font-size: 12px; color: var(--faint); word-break: break-all; }
+    li .url a { color: var(--dim); text-decoration: none; }
+    li .url a:hover { color: var(--accent); text-decoration: underline; }
+    li .used { grid-column: 2; font-size: 12px; color: var(--faint); }
+    li .used span { display: inline-block; margin: 2px 6px 0 0; padding: 0 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--dim); }
+    li:target { background: rgba(233,179,90,0.08); }
+    li:target .num { color: var(--accent); }
+    p.note { color: var(--dim); }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="index.html">← the map</a>
+    <h1>Citations</h1>
+    <p class="lede">Sources for the personal connections and the biographical and publication notes in the reader, followed by the course readings themselves.</p>
+
+    <h2>Research sources</h2>
+    <ol id="sources"></ol>
+
+    <h2>Course readings</h2>
+    <ol id="readings"></ol>
+
+    <h2>Images</h2>
+    <p class="note">Portrait photographs are from Wikimedia Commons, via each person's Wikipedia page. The <a href="people.html">Faces</a> page links each one to its source.</p>
+    <p class="note">The summaries and “To think with” questions in the reader are written for this site from the readings and Robyn Marasco's lecture slides; quotations give page numbers in the course PDFs, except for Berger, whose passages are quoted from the 1972 book of <i>Ways of Seeing</i>, which shares its text with the television series.</p>
+  </main>
+
+  <script src="js/people-data.js"></script>
+  <script src="js/research.js"></script>
+  <script>
+    (() => {
+      const R = window.RESEARCH || { sources: [], links: [], authors: {} };
+      const names = Object.fromEntries((window.PEOPLE || []).map((p) => [p.id, p.name]));
+      const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const used = {};
+      const mark = (ids, label) => (ids || []).forEach((id) => { (used[id] ||= new Set()).add(label); });
+      (R.links || []).forEach((l) => mark(l.sources, `${names[l.a] || l.a} & ${names[l.b] || l.b}`));
+      Object.entries(R.authors || {}).forEach(([id, a]) => {
+        (a.bio || []).forEach((f) => mark(f.sources, `${names[id] || id}: life`));
+        (a.text || []).forEach((f) => mark(f.sources, `${names[id] || id}: the text`));
+      });
+      document.getElementById("sources").innerHTML = (R.sources || []).map((s, i) => `
+        <li id="${esc(s.id)}">
+          <span class="num">${i + 1}</span>
+          <span class="ref">${s.author ? esc(s.author) + ". " : ""}<i>${esc(s.title)}</i>${s.publisher ? `. <span class="pub">${esc(s.publisher)}</span>` : ""}${s.year ? `, ${esc(s.year)}` : ""}.</span>
+          <span class="url"><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></span>
+          ${used[s.id] ? `<span class="used">${[...used[s.id]].map((u) => `<span>${esc(u)}</span>`).join("")}</span>` : ""}
+        </li>`).join("") || `<p class="note">No research sources yet.</p>`;
+
+      const readings = [
+        "Plato. <i>Republic</i>, Book VII (the Allegory of the Cave).",
+        "Benjamin, Walter. “The Work of Art in the Age of Mechanical Reproduction” (1935). In <i>Illuminations</i>, ed. Hannah Arendt, trans. Harry Zohn. New York: Schocken Books, 1969.",
+        "Debord, Guy. <i>The Society of the Spectacle</i> (1967). English edition by Ron Adams, 2021.",
+        "Fanon, Frantz. “The Fact of Blackness.” In <i>Black Skin, White Masks</i> (1952), trans. Charles Lam Markmann, ch. 5.",
+        "Foucault, Michel. “Panopticism.” In <i>Discipline and Punish: The Birth of the Prison</i> (1975), trans. Alan Sheridan. New York: Vintage, 1995.",
+        "Mulvey, Laura. “Visual Pleasure and Narrative Cinema.” <i>Screen</i> 16, no. 3 (1975). Print version, Luxonline.",
+        "Scott, Joan W. “The Evidence of Experience.” <i>Critical Inquiry</i> 17, no. 4 (Summer 1991): 773–797.",
+        "Sontag, Susan. “Regarding the Torture of Others.” <i>The New York Times Magazine</i>, May 23, 2004.",
+        "Adorno, Theodor W. “On the Fetish-Character in Music and the Regression of Listening” (1938). In <i>The Essential Frankfurt School Reader</i>, ed. Andrew Arato and Eike Gebhardt. New York: Continuum.",
+        "Adorno, Theodor W. “Perennial Fashion—Jazz” (1953). In <i>Critical Theory and Society: A Reader</i>, ed. Stephen Eric Bronner and Douglas MacKay Kellner. New York: Routledge, 1989.",
+        "Rancière, Jacques. <i>The Emancipated Spectator</i>, trans. Gregory Elliott. London: Verso, 2009.",
+        "Berger, John, and Mike Dibb. <i>Ways of Seeing</i>. Four 30-minute films, BBC Two, January 1972. Book edition: London: BBC and Penguin, 1972.",
+        "Marasco, Robyn. Lecture slides for <i>Ways of Seeing</i>, 2026.",
+      ];
+      document.getElementById("readings").innerHTML = readings.map((r, i) => `<li><span class="num">${i + 1}</span><span class="ref">${r}</span></li>`).join("");
+      if (location.hash) { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) el.scrollIntoView(); }
+    })();
+  </script>
+</body>
+</html>

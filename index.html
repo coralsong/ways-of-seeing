@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ways of Seeing</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="stage" aria-label="A map of thinkers, the concepts they share, and their personal connections"></canvas>
+
+  <header class="brand">
+    <h1>Ways of Seeing</h1>
+    <p class="hint">drag to move · scroll or pinch to zoom · click a name to read and post</p>
+  </header>
+
+  <nav id="index" class="panel" aria-label="Index">
+    <button id="index-toggle" class="chip-btn" aria-expanded="false">Index</button>
+    <div id="index-body" hidden>
+      <h2 class="board-title">On the board</h2>
+      <ul id="index-board"></ul>
+      <h2>Authors</h2>
+      <ul id="index-authors"></ul>
+      <h2>Also in the room</h2>
+      <ul id="index-figures"></ul>
+      <h2>Concepts</h2>
+      <ul id="index-concepts"></ul>
+      <h2 class="links"><a href="people.html">Faces →</a> <a href="citations.html">Citations →</a></h2>
+    </div>
+  </nav>
+
+  <aside id="card" class="panel" hidden aria-live="polite"></aside>
+  <aside id="reader" class="panel" hidden aria-label="Reader"></aside>
+  <div id="tip" hidden></div>
+
+  <div class="legend panel" aria-label="Legend">
+    <div><i class="l-personal"></i>personal connection</div>
+    <div class="map-only"><i class="l-concept"></i>shared concept</div>
+    <div class="map-only"><i class="l-appears"></i>named in their text</div>
+    <div><i class="l-board"></i>connected on the board</div>
+  </div>
+
+  <div class="mode panel" role="group" aria-label="View">
+    <button data-mode="map" aria-pressed="true" title="Map of connections">Map</button>
+    <button data-mode="timeline" aria-pressed="false" title="Everyone on one line, by when they lived (T)">Timeline</button>
+  </div>
+
+  <div class="zoom panel" role="group" aria-label="Zoom">
+    <button id="zoom-in" title="Zoom in (+)">+</button>
+    <button id="zoom-out" title="Zoom out (−)">−</button>
+    <button id="zoom-home" title="See everything (0)">◎</button>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/people-data.js"></script>
+  <script src="js/texts.js"></script>
+  <script src="js/research.js"></script>
+  <script src="js/portraits-data.js"></script>
+  <script src="js/portraits.js"></script>
+  <script src="js/board.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
